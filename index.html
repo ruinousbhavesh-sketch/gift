@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Friendship Surprise</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: 'Comic Sans MS', cursive, sans-serif;
+      background: linear-gradient(135deg, #ffe6f0, #e6f7ff);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    #inputSection, #gameSection, #congratsSection, #finalMessageSection {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      width: 100%;
+      max-width: 500px;
+      padding: 20px;
+    }
+
+    #inputSection.active, #gameSection.active, #congratsSection.active, #finalMessageSection.active {
+      display: flex;
+    }
+
+    h2 {
+      font-size: clamp(1.5rem, 5vw, 2rem);
+      margin: 10px 0 20px 0;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      max-width: 300px;
+      padding: 12px 16px;
+      font-size: 16px;
+      border: 2px solid #ff99cc;
+      border-radius: 20px;
+      text-align: center;
+      margin: 10px 0;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: min(10px, 2vw);
+      width: 100%;
+      max-width: 350px;
+      margin: 20px auto;
+    }
+
+    .cell {
+      aspect-ratio: 1;
+      width: 100%;
+      background-color: white;
+      border-radius: 8px;
+      font-size: clamp(1.5rem, 6vw, 2rem);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.2s;
+    }
+
+    .cell:active {
+      transform: scale(0.95);
+    }
+
+    .hidden {
+      visibility: hidden;
+    }
+
+    #finalMessageSection {
+      background: rgba(255, 255, 255, 0.3);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(255, 153, 204, 0.3);
+      position: relative;
+      overflow: hidden;
+    }
+
+    #finalMessageSection::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: linear-gradient(
+        45deg,
+        transparent,
+        rgba(255, 182, 193, 0.3),
+        transparent
+      );
+      animation: shimmer 3s infinite;
+    }
+
+    @keyframes shimmer {
+      0% {
+        transform: rotate(0deg);
+      }
+      100% {
+        transform: rotate(360deg);
+      }
+    }
+
+    #messageText {
+      font-size: clamp(0.9rem, 3.5vw, 1.1rem);
+      line-height: 1.8;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeInUp 2s ease forwards;
+      white-space: pre-wrap;
+      max-height: 70vh;
+      overflow-y: auto;
+      padding: 10px;
+      text-align: left;
+      position: relative;
+      z-index: 1;
+    }
+
+    @keyframes fadeInUp {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .heart {
+      position: fixed;
+      font-size: 20px;
+      opacity: 0;
+      animation: floatHeart 4s ease-in forwards;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    @keyframes floatHeart {
+      0% {
+        opacity: 1;
+        transform: translateY(0) scale(0);
+      }
+      50% {
+        opacity: 1;
+        transform: translateY(-100px) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-200px) scale(0.5);
+      }
+    }
+
+    button {
+      margin-top: 20px;
+      padding: 14px 28px;
+      background-color: #ff99cc;
+      border: none;
+      border-radius: 25px;
+      font-size: clamp(14px, 4vw, 18px);
+      cursor: pointer;
+      touch-action: manipulation;
+      font-family: 'Comic Sans MS', cursive, sans-serif;
+      font-weight: bold;
+      transition: transform 0.2s, background-color 0.2s;
+    }
+
+    button:active {
+      transform: scale(0.95);
+      background-color: #ff66b3;
+    }
+
+    #nameMessage {
+      margin-top: 10px;
+      font-size: clamp(0.9rem, 3.5vw, 1.1rem);
+      color: #ff1493;
+      min-height: 24px;
+    }
+
+    /* Scrollbar styling for message */
+    #messageText::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    #messageText::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.3);
+      border-radius: 10px;
+    }
+
+    #messageText::-webkit-scrollbar-thumb {
+      background: #ff99cc;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div id="inputSection" class="active">
+    <h2>Enter Your Name 💖</h2>
+    <input type="text" id="nameInput" />
+    <button onclick="validateName()">Submit</button>
+    <p id="nameMessage"></p>
+  </div>
+
+  <div id="gameSection">
+    <h2>Let's Play! 🎮</h2>
+    <div class="grid" id="gameGrid"></div>
+  </div>
+
+  <div id="congratsSection">
+    <h2>Well Done 🥰🥰</h2>
+    <button onclick="revealFinalMessage()">Click Here <3</button>
+  </div>
+
+  <div id="finalMessageSection">
+    <p id="messageText">
+      1. You're always there when I need you 🤍🥺🌸 2. You listen without judging 🤌❤‍🩹 3. You give honest and kind advice 💬🪻 4. You make everyone feel included 💖🤗 5. You have such a kind heart🫵 🫶💗 6. You can turn a bad day into a good one ☀🌈🥰 7. Your smile brightens up any room 🫣🌸 8. You remember little things that matter 🕊💫 9. You're loyal to your friends 🤝💛 10. You respect everyone 🌸🙏 💟 11. You're fun to be around 🎈👑💞 12. You never let anyone feel left out 💕🤗 13. You're trustworthy 💌🤍 14. You forgive easily 😭✨ 15. You understand without needing many words 🌼🫶💭 16. You're hardworking and determined 💪🔥🌻 17. You support others' dreams 🫶💫 18. You spread positivity everywhere 🥰💞🌈 19. You always know how to cheer people up 🎀😊🤭 20. You're humble about your achievements 💅🧿 21. You value friendship deeply 💞🤝🫂 22. You celebrate others' happiness 🎉🤍🥳🥳 23. You give the best advice 💬🤭🫶 24. You're empathetic 🥹🌸💗 25. You believe in people's potential 🤩💫 26. You're honest yet gentle 🌸🕊😇 27. You're creative and thoughtful 🎨💭 28. You stand up for what's right 💪🔥 29. You respect different opinions 🌈🌸 30. You're good at keeping secrets 🤫💌😉 31. You're grateful for small things 🌻🙏 32. You make everyone feel special 💕✨ 33. You're confident but never arrogant 🌟😌😎 34. You have a pure heart 💖✨ 35. You make every moment memorable 📸💫 36. You're always ready to help 🤍🤲 37. You have a beautiful soul 🌙💞 38. You're full of good energy 🥳🦋🌸 39. You spread love wherever you go 💞🥰😘 40. You believe in kindness 🌻❤‍🩹🥹 41. You're mature and understanding🤌🌷 42. You have a calming presence 🌊🕯🤍 43. You motivate others to do better 💫🌼44. You forgive quickly 🌸🫶 45. You value honesty 💬🤍🪷 46. You never give up on people you care about 💗🤝🌸 47. You're dependable 🤍🫡 48. You have a great sense of humor 😂🌸🌼 49. You're patient 🫰💞 50. You're a good listener 👂💅 51. You give the warmest hugs 🤗💖💞 52. You're strong even in tough times 💪🥺🌧53. You always see the best in people 🌈💕 54. You're thoughtful about your words 🌸💭🕊 55. You appreciate small acts of kindness 🎀💫 56. You're respectful toward everyone 🌼🙏🤍 57. You know how to comfort others 🥹💞👑 58. You have an inspiring personality ✨🤍🌸 59. You keep promises 💌🤝60. You're down to earth 😌💗😭 61. You radiate positivity ☀🌻💞 62. You're protective of your loved ones 🛡❤🌸 63. You're generous 💝🤲 64. You value time with friends 🕰💞🌷 65. You're polite and well-mannered 🌸🤍🍃 66. You have a golden heart 💛🌷✨ 67. You're emotionally strong 🦋💫 68. You spread peace, not drama 🕊💝 69. You're intelligent and wise 📖💭 70. You make people laugh easily 😂😜 71. You're easy to talk to 💬☺😊 72. You're trustworthy in every way 💌😻 73. You're graceful even in challenges 🌷🌊💫 74. You never brag about your kindness 😌😉💞 75. You inspire others to be better 🌟🫶🌸 76. You're full of life and hope 🌻💖🌿 77. You're a true example of friendship 💞🤝🌷 78. You value memories more than material things 🎞🪽 79. You can make silence feel comfortable 🌙🤍💭 80. You understand emotions deeply 🥹💫🌸 81. You're respectful of differences 🌈🪇🪻 82. You're compassionate 💗🫠🥹 83. You make people believe in goodness 🌷✨❤‍🩹 84. You know when to speak and when to listen 🫶🤫🌸 85. You're sincere in your words 💬🤌 86. You're not afraid to apologize 🙇‍♀💞 87. You always keep learning 📚🌱🌷 88. You're humble in success 🌸🥳 89. You're resilient in failure 💪🌈🌿90. You're someone everyone can rely on 🤝💛 91. You're beautiful inside and out 🥰🌷🥹 92. You give unconditional love 🧿🕊 93. You're a positive influence on others 🌸🎀 94. You're honest even when it's hard 💬🔥🤍 95. You never let ego ruin relationships 🫂💗 96. You value emotions more than appearances 💞🌙🌸 97. You're a source of light in dark times 🕯🌷 98. You care without expecting anything back 💌🥺🌸 99. You're a blessing in everyone's life 🌈💖🕊 100. You're simply you, Azeema — one of the best people I know 🥹💞🌷💛
+    </p>
+  </div>
+
+  <script>
+    const allowedNames = ["Azeemu", "azeemu"];
+    let attempts = 0;
+
+    function validateName() {
+      const name = document.getElementById("nameInput").value.trim();
+      const msg = document.getElementById("nameMessage");
+
+      if (!allowedNames.includes(name)) {
+        attempts++;
+        msg.textContent = "Jo naam maine rkha hai woh daalo  🥺";
+        return;
+      }
+
+      msg.textContent = "Yeh hui na baat 🤭🤭";
+      setTimeout(() => {
+        showSection("gameSection");
+        generateGame();
+      }, 1500);
+    }
+
+    function showSection(id) {
+      ["inputSection", "gameSection", "congratsSection", "finalMessageSection"].forEach(sec => {
+        document.getElementById(sec).classList.remove("active");
+      });
+      document.getElementById(id).classList.add("active");
+    }
+
+    function generateGame() {
+      const emojis = ["🌸", "🥰", "💖", "🧁", "💫", "🌷", "🎀", "🧿"].flatMap(e => [e, e]);
+      const shuffled = emojis.sort(() => 0.5 - Math.random());
+      const grid = document.getElementById("gameGrid");
+      grid.innerHTML = "";
+
+      let first = null;
+      let second = null;
+      let matched = 0;
+
+      shuffled.forEach((emoji, index) => {
+        const cell = document.createElement("div");
+        cell.classList.add("cell");
+        cell.dataset.emoji = emoji;
+        cell.dataset.index = index;
+        cell.textContent = "";
+        cell.onclick = () => {
+          if (cell.textContent || second) return;
+          cell.textContent = emoji;
+
+          if (!first) {
+            first = cell;
+          } else {
+            second = cell;
+            setTimeout(() => {
+              if (first.dataset.emoji === second.dataset.emoji) {
+                matched += 2;
+                first.classList.add("hidden");
+                second.classList.add("hidden");
+                if (matched === shuffled.length) {
+                  showSection("congratsSection");
+                }
+              } else {
+                first.textContent = "";
+                second.textContent = "";
+              }
+              first = second = null;
+            }, 500);
+          }
+        };
+        grid.appendChild(cell);
+      });
+    }
+
+    function revealFinalMessage() {
+      showSection("finalMessageSection");
+      createFloatingHearts();
+    }
+
+    function createFloatingHearts() {
+      const hearts = ['💖', '💕', '💗', '💓', '💞', '💝', '🌸', '🌷', '✨', '🦋'];
+      
+      setInterval(() => {
+        const heart = document.createElement('div');
+        heart.classList.add('heart');
+        heart.textContent = hearts[Math.floor(Math.random() * hearts.length)];
+        heart.style.left = Math.random() * 100 + '%';
+        heart.style.top = '100%';
+        document.body.appendChild(heart);
+        
+        setTimeout(() => {
+          heart.remove();
+        }, 4000);
+      }, 500);
+    }
+  </script>
+</body>
+</html>
